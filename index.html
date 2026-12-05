@@ -9,6 +9,9 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 
+    <!-- MediaPipe Face Detection (Validasi Foto Wajah Setengah Badan) -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js" crossorigin="anonymous"></script>
+
     <style>
         :root {
             --bg-card: #0d1b2a;
@@ -152,6 +155,13 @@
             flex: 1;
         }
 
+        @media (max-width: 640px) {
+            .row {
+                flex-direction: column;
+                gap: 0;
+            }
+        }
+
         .manual-box {
             display: none;
             background: #061121;
@@ -174,9 +184,44 @@
             box-shadow: 0 4px 12px rgba(0, 123, 255, 0.4);
         }
 
-        button.btn-submit:hover {
+        button.btn-submit:hover:not(:disabled) {
             background-color: var(--secondary);
             transform: translateY(-2px);
+        }
+
+        button.btn-submit:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* STATUS VALIDASI FOTO SELFIE */
+        .foto-status {
+            font-size: 12px;
+            margin-top: 6px;
+            font-weight: bold;
+            line-height: 1.4;
+        }
+        .foto-valid { color: #00ff87; }
+        .foto-invalid { color: #ff6b6b; }
+        .foto-checking { color: #38bdf8; }
+
+        .selfie-preview-box {
+            display: none;
+            margin-top: 10px;
+            text-align: center;
+            background: #061121;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .selfie-preview-img {
+            width: 120px;
+            height: 140px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 2px solid #00ff87;
+            display: inline-block;
         }
 
         /* GAYA TOMBOL MENU BERKUNCI PIN */
@@ -351,6 +396,7 @@
             • Setiap karyawan <b>Hanya bisa 1x absen masuk dan 1x absen pulang</b> dalam sehari.<br>
             • Jam Masuk Kerja : <b>09 : 00 : 00 WIB</b>.<br>
             • Absensi <b>WAJIB</b> dilakukan di lokasi kerja.<br>
+            • Foto selfie <b>WAJIB wajah setengah badan</b> (kepala sampai bahu/dada terlihat jelas, 1 orang, tidak terlalu jauh atau terlalu dekat).<br>
             • Keterlambatan masuk kerja dikenakan potongan gaji sebesar <b>Rp 10.000/menit</b> (Maksimal 50% dari gaji pokok harian).
         </div>
 
@@ -412,8 +458,12 @@
                     </select>
                 </div>
                 <div class="col form-group">
-                    <label for="foto">Foto Selfie / Bukti</label>
-                    <input type="file" id="foto" accept="image/*" capture="user" required>
+                    <label for="foto">Foto Selfie Wajah Setengah Badan</label>
+                    <input type="file" id="foto" accept="image/*" capture="user" onchange="handleFotoChange(event)" required>
+                    <div id="fotoStatus" class="foto-status foto-checking">Wajib foto wajah setengah badan (1 orang).</div>
+                    <div id="selfiePreviewBox" class="selfie-preview-box">
+                        <img id="selfiePreviewImg" class="selfie-preview-img" alt="Preview Selfie">
+                    </div>
                 </div>
             </div>
 
@@ -482,11 +532,177 @@
     let currentAbsenData = [];
     let userLat = null;
     let userLon = null;
+    let isFotoSelfieValid = false;
+    let faceDetector = null;
+    let faceDetectorReady = false;
 
     const KANTOR_LAT = 0.520538; 
     const KANTOR_LON = 121.952507;
     const RADIUS_MAKSIMAL_METER = 20;
     const PIN_RAHASIA_ADMIN = "Terlambat";
+
+    // Aturan Foto Selfie Wajah Setengah Badan (proporsi relatif terhadap tinggi & lebar gambar)
+    const MIN_FACE_HEIGHT_RATIO = 0.16; // Terlalu kecil (<16% tinggi frame) -> foto kejauhan / bukan setengah badan
+    const MAX_FACE_HEIGHT_RATIO = 0.48; // Terlalu besar (>48% tinggi frame) -> terlalu dekat / close-up ekstrem
+    const MIN_FACE_CENTER_Y = 0.18;     // Posisi tengah wajah minimal 18% dari atas
+    const MAX_FACE_CENTER_Y = 0.60;     // Posisi tengah wajah maksimal 60% dari atas (agar bagian bahu/dada ikut terlihat)
+    const MIN_CENTER_X_OFFSET = 0.25;   // Batas tengah horizontal (0.5 - 0.25 = 0.25)
+    const MAX_CENTER_X_OFFSET = 0.75;   // Batas tengah horizontal (0.5 + 0.25 = 0.75)
+
+    // Inisialisasi MediaPipe Face Detection
+    function initFaceDetector() {
+        if (typeof FaceDetection === 'undefined') return;
+        faceDetector = new FaceDetection({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/${file}`
+        });
+        faceDetector.setOptions({
+            model: 'short', // 'short' cocok untuk wajah jarak dekat/menengah (selfie setengah badan)
+            minDetectionConfidence: 0.65
+        });
+        faceDetectorReady = true;
+    }
+    initFaceDetector();
+
+    function setFotoStatus(message, type) {
+        const statusEl = document.getElementById('fotoStatus');
+        statusEl.innerText = message;
+        statusEl.className = 'foto-status ' + (
+            type === 'valid' ? 'foto-valid' :
+            type === 'invalid' ? 'foto-invalid' : 'foto-checking'
+        );
+    }
+
+    function resetFotoValidation(message = "Wajib foto wajah setengah badan (1 orang).") {
+        isFotoSelfieValid = false;
+        const fotoInput = document.getElementById('foto');
+        if (fotoInput) fotoInput.value = "";
+        const previewBox = document.getElementById('selfiePreviewBox');
+        const previewImg = document.getElementById('selfiePreviewImg');
+        if (previewBox) previewBox.style.display = "none";
+        if (previewImg) previewImg.src = "";
+        setFotoStatus(message, "invalid");
+    }
+
+    // Validasi apakah gambar memenuhi kriteria wajah setengah badan
+    function validateHalfBodySelfie(imgElement) {
+        return new Promise((resolve) => {
+            if (!faceDetector || !faceDetectorReady) {
+                initFaceDetector();
+            }
+            if (!faceDetector) {
+                resolve({ ok: false, reason: "Mesin deteksi wajah belum siap. Coba muat ulang halaman." });
+                return;
+            }
+
+            faceDetector.onResults((results) => {
+                const detections = results.detections || [];
+
+                if (detections.length === 0) {
+                    resolve({
+                        ok: false,
+                        reason: "❌ Foto ditolak: Wajah tidak terdeteksi! Pastikan wajah terlihat jelas dan menghadap kamera."
+                    });
+                    return;
+                }
+
+                if (detections.length > 1) {
+                    resolve({
+                        ok: false,
+                        reason: "❌ Foto ditolak: Terdeteksi lebih dari 1 wajah! Foto selfie absen hanya boleh 1 orang."
+                    });
+                    return;
+                }
+
+                // Bounding box ter normalisasi (0.0 - 1.0)
+                const box = detections[0].boundingBox;
+                const faceHeightRatio = box.height;
+                const faceCenterX = box.xCenter;
+                const faceCenterY = box.yCenter;
+
+                if (faceHeightRatio < MIN_FACE_HEIGHT_RATIO) {
+                    resolve({
+                        ok: false,
+                        reason: "❌ Foto ditolak: Posisi terlalu jauh! Dekatkan kamera agar fokus ke wajah setengah badan."
+                    });
+                    return;
+                }
+
+                if (faceHeightRatio > MAX_FACE_HEIGHT_RATIO) {
+                    resolve({
+                        ok: false,
+                        reason: "❌ Foto ditolak: Posisi terlalu dekat! Mundurkan sedikit agar kepala sampai bahu/setengah badan terlihat."
+                    });
+                    return;
+                }
+
+                if (faceCenterY < MIN_FACE_CENTER_Y || faceCenterY > MAX_FACE_CENTER_Y) {
+                    resolve({
+                        ok: false,
+                        reason: "❌ Foto ditolak: Posisi wajah kurang pas! Arahkan wajah di bagian atas-tengah agar setengah badan masuk bingkai."
+                    });
+                    return;
+                }
+
+                if (faceCenterX < MIN_CENTER_X_OFFSET || faceCenterX > MAX_CENTER_X_OFFSET) {
+                    resolve({
+                        ok: false,
+                        reason: "❌ Foto ditolak: Wajah terlalu ke pinggir! Posisikan wajah di tengah frame."
+                    });
+                    return;
+                }
+
+                resolve({
+                    ok: true,
+                    reason: "✅ Foto valid: Wajah setengah badan terdeteksi dengan proporsi tepat."
+                });
+            });
+
+            faceDetector.send({ image: imgElement }).catch(() => {
+                resolve({
+                    ok: false,
+                    reason: "❌ Foto ditolak: Gagal memproses gambar. Gunakan foto selfie yang jelas."
+                });
+            });
+        });
+    }
+
+    async function handleFotoChange(event) {
+        const file = event.target.files[0];
+        if (!file) {
+            resetFotoValidation();
+            return;
+        }
+
+        if (!file.type.startsWith("image/")) {
+            alert("⚠️ File harus berupa gambar/foto!");
+            resetFotoValidation("❌ Foto ditolak: File bukan gambar.");
+            return;
+        }
+
+        isFotoSelfieValid = false;
+        setFotoStatus("⏳ Memeriksa wajah setengah badan...", "checking");
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onload = async function() {
+                const hasil = await validateHalfBodySelfie(img);
+                if (hasil.ok) {
+                    isFotoSelfieValid = true;
+                    setFotoStatus(hasil.reason, "valid");
+                    const previewBox = document.getElementById('selfiePreviewBox');
+                    const previewImg = document.getElementById('selfiePreviewImg');
+                    previewImg.src = e.target.result;
+                    previewBox.style.display = "block";
+                } else {
+                    alert(`${hasil.reason}\n\nKetentuan: Foto selfie WAJIB wajah setengah badan (kepala sampai bahu/dada terlihat jelas, 1 orang).`);
+                    resetFotoValidation(hasil.reason);
+                }
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
 
     function updateClock() {
         const now = new Date();
@@ -622,7 +838,7 @@
     const form = document.getElementById('attendanceForm');
     const btnSubmit = document.getElementById('btnSubmit');
 
-    form.addEventListener('submit', function(e) {
+    form.addEventListener('submit', async function(e) {
         e.preventDefault();
 
         if (userLat === null || userLon === null) {
@@ -634,6 +850,33 @@
         if (jarakKeKantor > RADIUS_MAKSIMAL_METER) {
             alert(`⚠️ ABSENSI DITOLAK!\n\nAnda terdeteksi berada di luar lokasi kantor!\n• Jarak Anda saat ini: ${jarakKeKantor} Meter\n• Maksimal Batas Absen: ${RADIUS_MAKSIMAL_METER} Meter\n\nSilakan absen saat sudah berada di lokasi/kantor kerja.`);
             return;
+        }
+
+        const fotoInput = document.getElementById('foto').files[0];
+        if (!fotoInput) {
+            alert("⚠️ Foto selfie wajah setengah badan wajib diunggah!");
+            return;
+        }
+
+        if (!isFotoSelfieValid) {
+            btnSubmit.disabled = true;
+            btnSubmit.innerText = "MEMVALIDASI FOTO SELFIE...";
+            const tempImg = new Image();
+            tempImg.src = URL.createObjectURL(fotoInput);
+            await new Promise((res) => { tempImg.onload = res; });
+            const cek = await validateHalfBodySelfie(tempImg);
+            URL.revokeObjectURL(tempImg.src);
+
+            btnSubmit.disabled = false;
+            btnSubmit.innerText = "SIMPAN ABSENSI ONLINE";
+
+            if (!cek.ok) {
+                alert(`${cek.reason}\n\nHanya foto wajah setengah badan yang diterima.`);
+                resetFotoValidation(cek.reason);
+                return;
+            }
+            isFotoSelfieValid = true;
+            setFotoStatus(cek.reason, "valid");
         }
 
         const select = document.getElementById('karyawan');
@@ -654,7 +897,6 @@
 
         const tipe = document.getElementById('tipe').value;
         const lokasi = document.getElementById('lokasi').value;
-        const fotoInput = document.getElementById('foto').files[0];
 
         const now = new Date();
         const dd = String(now.getDate()).padStart(2, '0');
@@ -712,39 +954,40 @@
             }
         }
 
-        if (fotoInput) {
-            compressImage(fotoInput, function(fotoBase64) {
-                const dataAbsen = {
-                    jam: jamFormat,
-                    tanggal: tanggal,
-                    nama: nama,
-                    jabatan: jabatan,
-                    tipe: tipe,
-                    gajiPokok: gajiPokok,
-                    menitTerlambat: menitTerlambat,
-                    denda: denda,
-                    gajiBersih: gajiBersih,
-                    foto: fotoBase64,
-                    lokasi: lokasi,
-                    timestamp: firebase.database.ServerValue.TIMESTAMP
-                };
+        compressImage(fotoInput, function(fotoBase64) {
+            const dataAbsen = {
+                jam: jamFormat,
+                tanggal: tanggal,
+                nama: nama,
+                jabatan: jabatan,
+                tipe: tipe,
+                gajiPokok: gajiPokok,
+                menitTerlambat: menitTerlambat,
+                denda: denda,
+                gajiBersih: gajiBersih,
+                foto: fotoBase64,
+                lokasi: lokasi,
+                timestamp: firebase.database.ServerValue.TIMESTAMP
+            };
 
-                database.ref('absensi_nsnet').push(dataAbsen, (error) => {
-                    btnSubmit.disabled = false;
-                    btnSubmit.innerText = "SIMPAN ABSENSI ONLINE";
+            database.ref('absensi_nsnet').push(dataAbsen, (error) => {
+                btnSubmit.disabled = false;
+                btnSubmit.innerText = "SIMPAN ABSENSI ONLINE";
 
-                    if (error) {
-                        alert("Gagal menyimpan data ke server online: " + error.message);
-                    } else {
-                        alert(`Absen Berhasil Disimpan ONLINE!\n\nNama: ${nama}\nJam: ${jamFormat}\nTanggal: ${tanggal}\nTipe: ${tipe}\nGaji Pokok: Rp ${gajiPokok.toLocaleString('id-ID')}\nTerlambat: ${menitTerlambat} Mnt\nDenda: Rp ${denda.toLocaleString('id-ID')}\nGaji Bersih Diterima: Rp ${gajiBersih.toLocaleString('id-ID')}`);
+                if (error) {
+                    alert("Gagal menyimpan data ke server online: " + error.message);
+                } else {
+                    alert(`Absen Berhasil Disimpan ONLINE!\n\nNama: ${nama}\nJam: ${jamFormat}\nTanggal: ${tanggal}\nTipe: ${tipe}\nGaji Pokok: Rp ${gajiPokok.toLocaleString('id-ID')}\nTerlambat: ${menitTerlambat} Mnt\nDenda: Rp ${denda.toLocaleString('id-ID')}\nGaji Bersih Diterima: Rp ${gajiBersih.toLocaleString('id-ID')}`);
 
-                        form.reset();
-                        updateDataKaryawan();
-                        getLocation();
-                    }
-                });
+                    form.reset();
+                    isFotoSelfieValid = false;
+                    document.getElementById('selfiePreviewBox').style.display = "none";
+                    setFotoStatus("Wajib foto wajah setengah badan (1 orang).", "checking");
+                    updateDataKaryawan();
+                    getLocation();
+                }
             });
-        }
+        });
     });
 
     database.ref('absensi_nsnet').on('value', (snapshot) => {
@@ -810,7 +1053,6 @@
         if (inputPin === null) return;
 
         if (inputPin === PIN_RAHASIA_ADMIN) {
-            // PIN Benar, jalankan aksi sesuai menu yang diklik
             if (actionType === 'darkMode') {
                 toggleDarkMode();
             } else if (actionType === 'importCSV') {
