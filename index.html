@@ -19,6 +19,8 @@
             --table-row: #021a36;
             --table-row-alt: #052247;
             --border-color: #1c355e;
+            --field-bg: #2c3d4f;
+            --field-border: #3e5369;
             
             --primary: #007bff;
             --secondary: #0056b3;
@@ -43,8 +45,9 @@
             background-size: 400% 400%;
             animation: vibrantRGB 8s ease infinite;
             color: var(--text-light);
-            padding: 15px;
+            padding: 16px;
             min-height: 100vh;
+            overflow-x: hidden;
         }
 
         @keyframes vibrantRGB {
@@ -54,7 +57,8 @@
         }
 
         .container {
-            max-width: 1050px;
+            width: 100%;
+            max-width: 1280px;
             margin: 0 auto;
         }
 
@@ -71,122 +75,174 @@
         }
 
         header h1 {
-            font-size: 24px;
+            font-size: clamp(19px, 3vw, 26px);
             letter-spacing: 1px;
             color: #38bdf8;
             text-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+            overflow-wrap: anywhere;
         }
 
         header p {
-            font-size: 13px;
-            opacity: 0.9;
+            font-size: clamp(12px, 1.8vw, 14px);
+            opacity: 0.92;
             margin-top: 5px;
-            color: #94a3b8;
+            color: #cbd5e1;
+            overflow-wrap: anywhere;
         }
 
         .card {
             background: var(--bg-card);
             border: 2px solid rgba(255, 255, 255, 0.15);
-            padding: 20px;
+            padding: 22px;
             border-radius: 12px;
             box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
             margin-bottom: 20px;
             backdrop-filter: blur(10px);
+            width: 100%;
         }
 
         .clock-box {
             text-align: center;
-            font-size: 18px;
+            font-size: clamp(14px, 2.2vw, 19px);
             font-weight: bold;
-            margin-bottom: 15px;
+            margin-bottom: 16px;
             color: var(--warning);
             background: #061121;
             border: 1px solid #1e3a8a;
-            padding: 10px;
+            padding: 11px 14px;
             border-radius: 8px;
             text-shadow: 0 0 8px rgba(255, 193, 7, 0.4);
+            overflow-wrap: anywhere;
         }
 
         .rules-info {
-            background: rgba(255, 193, 7, 0.15);
+            background: rgba(255, 193, 7, 0.14);
             color: #ffe082;
-            padding: 12px 15px;
-            border-radius: 6px;
+            padding: 13px 16px;
+            border-radius: 8px;
             font-size: 13px;
-            margin-bottom: 15px;
+            margin-bottom: 18px;
             border-left: 4px solid var(--warning);
-            line-height: 1.5;
+            line-height: 1.55;
+            overflow-wrap: anywhere;
         }
 
-        .form-group {
-            margin-bottom: 15px;
+        /* GRID 3 KOLOM ALA CONTOH TAMPILAN */
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px 20px;
+            margin-bottom: 16px;
         }
 
-        label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: bold;
-            font-size: 14px;
-            color: var(--text-light);
-        }
-
-        input, select, button {
-            width: 100%;
-            padding: 10px;
-            background-color: #061121;
-            border: 1px solid var(--border-color);
-            color: #ffffff;
-            border-radius: 6px;
-            font-size: 14px;
-            outline: none;
-        }
-
-        input:focus, select:focus {
-            border-color: #38bdf8;
-            box-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
-        }
-
-        .row {
+        .grid-item {
+            min-width: 0;
             display: flex;
-            gap: 15px;
+            flex-direction: column;
         }
 
-        .col {
-            flex: 1;
+        .grid-item label {
+            display: block;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 8px;
+            font-weight: 700;
+            font-size: 12.5px;
+            color: #e2e8f0;
+            overflow-wrap: anywhere;
+        }
+
+        .grid-item input,
+        .grid-item select {
+            width: 100%;
+            min-height: 44px;
+            padding: 10px 14px;
+            background-color: var(--field-bg);
+            border: 1px solid var(--field-border);
+            color: #ffffff;
+            border-radius: 8px;
+            font-size: 13.5px;
+            text-align: center;
+            text-align-last: center;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+        }
+
+        .grid-item input::placeholder {
+            color: #cbd5e1;
+            text-align: center;
+        }
+
+        .grid-item input[readonly] {
+            background-color: #253444;
+            color: #e2e8f0;
+        }
+
+        .grid-item input:focus,
+        .grid-item select:focus {
+            border-color: #38bdf8;
+            background-color: #32465b;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.35);
+        }
+
+        /* Input file agar tidak kepotong di HP */
+        .grid-item input[type="file"] {
+            padding: 7px 10px;
+            font-size: 12px;
+            text-align: left;
+            text-align-last: left;
+            max-width: 100%;
+        }
+
+        @media (max-width: 960px) {
+            .grid-3 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 14px 16px;
+            }
         }
 
         @media (max-width: 640px) {
-            .row {
-                flex-direction: column;
-                gap: 0;
+            body {
+                padding: 10px;
+            }
+            .card {
+                padding: 14px;
+            }
+            .grid-3 {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 14px;
             }
         }
 
         .manual-box {
             display: none;
-            background: #061121;
-            padding: 15px;
-            border-radius: 8px;
-            border: 1px dashed var(--primary);
-            margin-bottom: 15px;
+            background: #091628;
+            padding: 16px;
+            border-radius: 10px;
+            border: 1px dashed #38bdf8;
+            margin-bottom: 18px;
         }
 
         button.btn-submit {
+            width: 100%;
             background-color: var(--primary);
             color: var(--white);
             border: none;
             font-weight: bold;
+            letter-spacing: 0.6px;
             cursor: pointer;
-            transition: all 0.3s;
-            margin-top: 10px;
-            padding: 12px;
-            border-radius: 6px;
+            transition: all 0.25s;
+            margin-top: 8px;
+            padding: 13px 16px;
+            border-radius: 8px;
+            font-size: 14px;
             box-shadow: 0 4px 12px rgba(0, 123, 255, 0.4);
         }
 
         button.btn-submit:hover:not(:disabled) {
             background-color: var(--secondary);
-            transform: translateY(-2px);
+            transform: translateY(-1px);
         }
 
         button.btn-submit:disabled {
@@ -196,10 +252,12 @@
 
         /* STATUS VALIDASI FOTO SELFIE */
         .foto-status {
-            font-size: 12px;
+            font-size: 11.5px;
             margin-top: 6px;
             font-weight: bold;
+            text-align: center;
             line-height: 1.4;
+            overflow-wrap: anywhere;
         }
         .foto-valid { color: #00ff87; }
         .foto-invalid { color: #ff6b6b; }
@@ -207,17 +265,17 @@
 
         .selfie-preview-box {
             display: none;
-            margin-top: 10px;
+            margin-top: 8px;
             text-align: center;
             background: #061121;
             border: 1px solid var(--border-color);
             border-radius: 8px;
-            padding: 10px;
+            padding: 8px;
         }
 
         .selfie-preview-img {
-            width: 120px;
-            height: 140px;
+            width: 110px;
+            height: 130px;
             object-fit: cover;
             border-radius: 8px;
             border: 2px solid #00ff87;
@@ -234,10 +292,10 @@
 
         .btn-menu {
             border: none;
-            padding: 6px 10px;
-            border-radius: 5px;
+            padding: 7px 11px;
+            border-radius: 6px;
             font-weight: bold;
-            font-size: 11px;
+            font-size: 11.5px;
             cursor: pointer;
             color: white;
             display: inline-flex;
@@ -246,11 +304,12 @@
             box-shadow: 0 2px 5px rgba(0,0,0,0.3);
             transition: transform 0.2s, opacity 0.2s;
             width: auto;
+            white-space: nowrap;
         }
 
         .btn-menu:hover {
             transform: translateY(-1px);
-            opacity: 0.9;
+            opacity: 0.92;
         }
 
         .btn-darkmode { background-color: #334155; border: 1px solid #64748b; }
@@ -264,28 +323,146 @@
             background-color: var(--danger);
             color: white;
             border: none;
-            padding: 4px 8px;
+            padding: 5px 9px;
             border-radius: 4px;
             cursor: pointer;
             font-weight: bold;
             font-size: 11px;
             width: auto;
+            white-space: nowrap;
         }
 
         .btn-delete:hover {
             background-color: #bd2130;
         }
 
+        /* TOMBOL LIHAT & DOWNLOAD FOTO DI TABEL */
+        .foto-cell-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .foto-btn-group {
+            display: flex;
+            gap: 4px;
+            justify-content: center;
+        }
+
+        .btn-foto-action {
+            border: none;
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #ffffff;
+            width: auto;
+            white-space: nowrap;
+            transition: opacity 0.2s;
+        }
+
+        .btn-foto-action:hover {
+            opacity: 0.85;
+        }
+
+        .btn-lihat-foto {
+            background-color: #0284c7;
+        }
+
+        .btn-unduh-foto {
+            background-color: #475569;
+            border: 1px solid #94a3b8;
+        }
+
+        /* MODAL POPUP LIHAT FOTO */
+        .foto-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 10, 24, 0.88);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            backdrop-filter: blur(6px);
+        }
+
+        .foto-modal-card {
+            background: #0d1b2a;
+            border: 2px solid #38bdf8;
+            border-radius: 12px;
+            max-width: 440px;
+            width: 100%;
+            padding: 18px;
+            text-align: center;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.85);
+        }
+
+        .foto-modal-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #38bdf8;
+            margin-bottom: 4px;
+        }
+
+        .foto-modal-sub {
+            font-size: 12px;
+            color: #cbd5e1;
+            margin-bottom: 12px;
+        }
+
+        .foto-modal-img {
+            width: 100%;
+            max-height: 380px;
+            object-fit: contain;
+            border-radius: 8px;
+            border: 1px solid #1e3a8a;
+            background: #061121;
+            margin-bottom: 14px;
+        }
+
+        .foto-modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-modal-download {
+            background-color: #475569;
+            border: 1px solid #94a3b8;
+            color: #ffffff;
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            flex: 1;
+        }
+
+        .btn-modal-close {
+            background-color: #dc3545;
+            color: #ffffff;
+            border: none;
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            flex: 1;
+        }
+
         .table-scroll-container {
-            max-height: 420px;
+            max-height: 440px;
+            overflow-x: auto;
             overflow-y: auto;
             border: 1px solid var(--border-color);
-            border-radius: 6px;
+            border-radius: 8px;
             margin-top: 15px;
+            -webkit-overflow-scrolling: touch;
         }
 
         table {
             width: 100%;
+            min-width: 860px;
             border-collapse: collapse;
             background: var(--table-row);
         }
@@ -295,7 +472,7 @@
         }
 
         th, td {
-            padding: 10px;
+            padding: 10px 8px;
             text-align: center;
             vertical-align: middle;
             font-size: 12px;
@@ -309,6 +486,7 @@
             position: sticky;
             top: 0;
             z-index: 10;
+            white-space: nowrap;
         }
 
         tbody tr:nth-child(even) {
@@ -319,33 +497,37 @@
             background-color: var(--success);
             color: #ffffff;
             padding: 4px 8px;
-            border-radius: 3px;
+            border-radius: 4px;
             font-weight: bold;
             display: inline-block;
+            white-space: nowrap;
         }
 
         .badge-pulang {
             background-color: var(--purple);
             color: #ffffff;
             padding: 4px 8px;
-            border-radius: 3px;
+            border-radius: 4px;
             font-weight: bold;
             display: inline-block;
+            white-space: nowrap;
         }
 
         .badge-denda {
             color: #ff6b6b;
             font-weight: bold;
+            white-space: nowrap;
         }
 
         .preview-img {
-            width: 36px;
-            height: 36px;
-            border-radius: 3px;
+            width: 44px;
+            height: 44px;
+            border-radius: 4px;
             object-fit: cover;
             display: block;
             margin: 0 auto;
-            border: 1px solid var(--border-color);
+            border: 1px solid #38bdf8;
+            cursor: pointer;
         }
 
         .table-header {
@@ -358,14 +540,18 @@
 
         .table-header h3 {
             font-weight: 800;
-            font-size: 16px;
+            font-size: clamp(14px, 2vw, 17px);
             color: var(--warning);
+            overflow-wrap: anywhere;
         }
 
         .gps-status {
-            font-size: 12px;
-            margin-top: 5px;
+            font-size: 11.5px;
+            margin-top: 6px;
             font-weight: bold;
+            text-align: center;
+            line-height: 1.4;
+            overflow-wrap: anywhere;
         }
         .gps-in { color: #00ff87; }
         .gps-out { color: #ff6b6b; }
@@ -373,6 +559,7 @@
         a {
             color: #38bdf8;
             text-decoration: none;
+            white-space: nowrap;
         }
         a:hover {
             text-decoration: underline;
@@ -384,7 +571,7 @@
 <div class="container">
     <header>
         <h1>ABSENSI KARYAWAN NSNET</h1>
-        <p>Sistem absensi karyawan dan perhitungan denda keterlambatan kerja </p>
+        <p>Sistem absensi karyawan dan perhitungan denda keterlambatan kerja</p>
         <p>INGAT... Hindari keterlambatan anda demi menjaga keutuhan gaji anda</p>
     </header>
 
@@ -401,76 +588,80 @@
         </div>
 
         <form id="attendanceForm">
-            <div class="form-group">
-                <label for="karyawan">Pilih Karyawan</label>
-                <select id="karyawan" onchange="updateDataKaryawan()" required>
-                    <option value="">-- Pilih Nama Karyawan --</option>
-                    <optgroup label="Karyawan Tetap">
-                        <option value="RYAN USMAN" data-jabatan="Team Leader (Pemimpin Tim)" data-gaji="200000">RYAN USMAN</option>
-                        <option value="TOMI PAKAYA" data-jabatan="ANGGOTA" data-gaji="150000">TOMI PAKAYA</option>
-                        <option value="KASIM BAGI" data-jabatan="ANGGOTA" data-gaji="150000">KASIM BAGI</option>
-                        <option value="YAZID MUSTAPA" data-jabatan="ANGGOTA" data-gaji="150000">YAZID MUSTAPA</option>
-                    </optgroup>
-                    <optgroup label="Karyawan Pembantu / Lepas">
-                        <option value="MANUAL">Input Karyawan Tambahan/Pembantu</option>
-                    </optgroup>
-                </select>
+            <!-- Baris 1: 3 Kolom -->
+            <div class="grid-3">
+                <div class="grid-item">
+                    <label for="karyawan">PILIH KARYAWAN</label>
+                    <select id="karyawan" onchange="updateDataKaryawan()" required>
+                        <option value="">-- Pilih Nama Karyawan --</option>
+                        <optgroup label="Karyawan Tetap">
+                            <option value="RYAN USMAN" data-jabatan="Team Leader (Pemimpin Tim)" data-gaji="200000">RYAN USMAN</option>
+                            <option value="TOMI PAKAYA" data-jabatan="ANGGOTA" data-gaji="150000">TOMI PAKAYA</option>
+                            <option value="KASIM BAGI" data-jabatan="ANGGOTA" data-gaji="150000">KASIM BAGI</option>
+                            <option value="YAZID MUSTAPA" data-jabatan="ANGGOTA" data-gaji="150000">YAZID MUSTAPA</option>
+                        </optgroup>
+                        <optgroup label="Karyawan Pembantu / Lepas">
+                            <option value="MANUAL">Input Karyawan Tambahan/Pembantu</option>
+                        </optgroup>
+                    </select>
+                </div>
+
+                <div class="grid-item" id="jabatanWrap">
+                    <label for="jabatan">JABATAN</label>
+                    <input type="text" id="jabatan" placeholder="Terisi otomatis" readonly>
+                </div>
+
+                <div class="grid-item" id="gajiWrap">
+                    <label for="gajiPokok">GAJI POKOK / HARI</label>
+                    <input type="text" id="gajiPokok" placeholder="Terisi otomatis" readonly>
+                </div>
             </div>
 
-            <!-- Form Khusus Karyawan Tambahan / Pembantu -->
+            <!-- Form Khusus Karyawan Tambahan / Pembantu (3 Kolom) -->
             <div id="manualBox" class="manual-box">
-                <div class="form-group">
-                    <label for="namaManual">Nama Karyawan Tambahan</label>
-                    <input type="text" id="namaManual" placeholder="Masukkan nama lengkap pembantu/helper">
-                </div>
-                <div class="row">
-                    <div class="col form-group">
-                        <label for="jabatanManual">Jabatan / Posisi</label>
+                <div class="grid-3" style="margin-bottom:0;">
+                    <div class="grid-item">
+                        <label for="namaManual">NAMA KARYAWAN TAMBAHAN</label>
+                        <input type="text" id="namaManual" placeholder="Masukkan nama lengkap helper">
+                    </div>
+                    <div class="grid-item">
+                        <label for="jabatanManual">JABATAN / POSISI</label>
                         <select id="jabatanManual">
                             <option value="Helper / Teknisi Pembantu">Helper / Teknisi Pembantu</option>
                             <option value="Anggota Tambahan">Anggota Tambahan</option>
                         </select>
                     </div>
-                    <div class="col form-group">
-                        <label for="gajiManual">Gaji Pokok / Hari (Rp)</label>
+                    <div class="grid-item">
+                        <label for="gajiManual">GAJI POKOK / HARI (RP)</label>
                         <input type="number" id="gajiManual" placeholder="Contoh: 100000 s/d 200000" min="50000" max="500000" step="10000">
                     </div>
                 </div>
             </div>
 
-            <div class="row" id="autoBox">
-                <div class="col form-group">
-                    <label for="jabatan">Jabatan</label>
-                    <input type="text" id="jabatan" placeholder="Terisi otomatis" readonly>
-                </div>
-                <div class="col form-group">
-                    <label for="gajiPokok">Gaji Pokok / Hari</label>
-                    <input type="text" id="gajiPokok" placeholder="Terisi otomatis" readonly>
-                </div>
-            </div>
-
-            <div class="row">
-                <div class="col form-group">
-                    <label for="tipe">Tipe Absen</label>
+            <!-- Baris 2: 3 Kolom -->
+            <div class="grid-3">
+                <div class="grid-item">
+                    <label for="tipe">TIPE ABSEN</label>
                     <select id="tipe" required>
                         <option value="MASUK">Absen Masuk</option>
                         <option value="PULANG">Absen Pulang</option>
                     </select>
                 </div>
-                <div class="col form-group">
-                    <label for="foto">Foto Selfie Wajah Setengah Badan</label>
+
+                <div class="grid-item">
+                    <label for="foto">FOTO SELFIE WAJAH SETENGAH BADAN</label>
                     <input type="file" id="foto" accept="image/*" capture="user" onchange="handleFotoChange(event)" required>
                     <div id="fotoStatus" class="foto-status foto-checking">Wajib foto wajah setengah badan (1 orang).</div>
                     <div id="selfiePreviewBox" class="selfie-preview-box">
                         <img id="selfiePreviewImg" class="selfie-preview-img" alt="Preview Selfie">
                     </div>
                 </div>
-            </div>
 
-            <div class="form-group">
-                <label>Koordinat Lokasi GPS Karyawan</label>
-                <input type="text" id="lokasi" placeholder="Mengambil lokasi GPS..." readonly required>
-                <div id="gpsStatus" class="gps-status">Mengecek posisi...</div>
+                <div class="grid-item">
+                    <label for="lokasi">KOORDINAT LOKASI GPS KARYAWAN</label>
+                    <input type="text" id="lokasi" placeholder="Mengambil lokasi GPS..." readonly required>
+                    <div id="gpsStatus" class="gps-status">Mengecek posisi...</div>
+                </div>
             </div>
 
             <button type="submit" id="btnSubmit" class="btn-submit">SIMPAN ABSENSI ONLINE</button>
@@ -520,6 +711,19 @@
     </div>
 </div>
 
+<!-- MODAL POPUP LIHAT & DOWNLOAD FOTO SELFIE -->
+<div id="fotoModal" class="foto-modal-overlay" onclick="tutupModalFoto(event)">
+    <div class="foto-modal-card" onclick="event.stopPropagation()">
+        <div id="modalFotoNama" class="foto-modal-title">Nama Karyawan</div>
+        <div id="modalFotoInfo" class="foto-modal-sub">Tanggal & Jam | Status</div>
+        <img id="modalFotoImg" class="foto-modal-img" alt="Foto Selfie Karyawan">
+        <div class="foto-modal-actions">
+            <button type="button" id="btnModalDownload" class="btn-modal-download">🔒 Unduh Foto</button>
+            <button type="button" class="btn-modal-close" onclick="tutupModalFoto()">✖ Tutup</button>
+        </div>
+    </div>
+</div>
+
 <script>
     // Konfigurasi Database Online Firebase
     const firebaseConfig = {
@@ -542,12 +746,12 @@
     const PIN_RAHASIA_ADMIN = "Terlambat";
 
     // Aturan Foto Selfie Wajah Setengah Badan (proporsi relatif terhadap tinggi & lebar gambar)
-    const MIN_FACE_HEIGHT_RATIO = 0.16; // Terlalu kecil (<16% tinggi frame) -> foto kejauhan / bukan setengah badan
-    const MAX_FACE_HEIGHT_RATIO = 0.48; // Terlalu besar (>48% tinggi frame) -> terlalu dekat / close-up ekstrem
-    const MIN_FACE_CENTER_Y = 0.18;     // Posisi tengah wajah minimal 18% dari atas
-    const MAX_FACE_CENTER_Y = 0.60;     // Posisi tengah wajah maksimal 60% dari atas (agar bagian bahu/dada ikut terlihat)
-    const MIN_CENTER_X_OFFSET = 0.25;   // Batas tengah horizontal (0.5 - 0.25 = 0.25)
-    const MAX_CENTER_X_OFFSET = 0.75;   // Batas tengah horizontal (0.5 + 0.25 = 0.75)
+    const MIN_FACE_HEIGHT_RATIO = 0.16;
+    const MAX_FACE_HEIGHT_RATIO = 0.48;
+    const MIN_FACE_CENTER_Y = 0.18;
+    const MAX_FACE_CENTER_Y = 0.60;
+    const MIN_CENTER_X_OFFSET = 0.25;
+    const MAX_CENTER_X_OFFSET = 0.75;
 
     // Inisialisasi MediaPipe Face Detection
     function initFaceDetector() {
@@ -556,7 +760,7 @@
             locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/${file}`
         });
         faceDetector.setOptions({
-            model: 'short', // 'short' cocok untuk wajah jarak dekat/menengah (selfie setengah badan)
+            model: 'short',
             minDetectionConfidence: 0.65
         });
         faceDetectorReady = true;
@@ -583,7 +787,6 @@
         setFotoStatus(message, "invalid");
     }
 
-    // Validasi apakah gambar memenuhi kriteria wajah setengah badan
     function validateHalfBodySelfie(imgElement) {
         return new Promise((resolve) => {
             if (!faceDetector || !faceDetectorReady) {
@@ -613,7 +816,6 @@
                     return;
                 }
 
-                // Bounding box ter normalisasi (0.0 - 1.0)
                 const box = detections[0].boundingBox;
                 const faceHeightRatio = box.height;
                 const faceCenterX = box.xCenter;
@@ -704,6 +906,55 @@
         reader.readAsDataURL(file);
     }
 
+    // --- FUNGSI LIHAT FOTO (TERBUKA) & DOWNLOAD FOTO (TERKUNCI PIN ADMIN) ---
+    function lihatFotoById(id) {
+        const item = currentAbsenData.find(d => d.id === id);
+        if (!item || !item.foto) {
+            alert("Foto tidak ditemukan!");
+            return;
+        }
+        document.getElementById('modalFotoNama').innerText = item.nama;
+        document.getElementById('modalFotoInfo').innerText = `${item.tanggal} (${item.jam}) • ${item.tipe} • ${item.jabatan}`;
+        document.getElementById('modalFotoImg').src = item.foto;
+        document.getElementById('btnModalDownload').onclick = function() {
+            downloadFotoById(id);
+        };
+        document.getElementById('fotoModal').style.display = 'flex';
+    }
+
+    function tutupModalFoto() {
+        document.getElementById('fotoModal').style.display = 'none';
+        document.getElementById('modalFotoImg').src = '';
+    }
+
+    function downloadFotoById(id) {
+        const item = currentAbsenData.find(d => d.id === id);
+        if (!item || !item.foto) {
+            alert("Foto tidak ditemukan untuk diunduh!");
+            return;
+        }
+
+        const inputPin = prompt(`UNDUH FOTO SELFIE (${item.nama})\n\nAkses unduh foto khusus Admin. Masukkan PIN Rahasia Admin:`);
+        if (inputPin === null) return;
+
+        if (inputPin !== PIN_RAHASIA_ADMIN) {
+            alert("⚠️ PIN ADMIN SALAH! Teknisi hanya dapat melihat foto, unduh foto khusus Admin.");
+            return;
+        }
+
+        const safeNama = (item.nama || 'Karyawan').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const safeTgl = (item.tanggal || '').replace(/\//g, '-');
+        const safeJam = (item.jam || '').replace(/\./g, '-');
+        const fileName = `Selfie_${safeNama}_${safeTgl}_${safeJam}_${item.tipe}.jpg`;
+
+        const link = document.createElement('a');
+        link.href = item.foto;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
     function updateClock() {
         const now = new Date();
         const timeString = now.toLocaleTimeString('id-ID') + ' WIB';
@@ -717,14 +968,16 @@
         const select = document.getElementById('karyawan');
         const selectedOption = select.options[select.selectedIndex];
         const manualBox = document.getElementById('manualBox');
-        const autoBox = document.getElementById('autoBox');
+        const jabatanWrap = document.getElementById('jabatanWrap');
+        const gajiWrap = document.getElementById('gajiWrap');
 
         const namaManual = document.getElementById('namaManual');
         const gajiManual = document.getElementById('gajiManual');
 
         if (select.value === "MANUAL") {
             manualBox.style.display = "block";
-            autoBox.style.display = "none";
+            jabatanWrap.style.display = "none";
+            gajiWrap.style.display = "none";
             
             namaManual.required = true;
             gajiManual.required = true;
@@ -733,7 +986,8 @@
             document.getElementById('gajiPokok').value = "";
         } else if (select.value !== "") {
             manualBox.style.display = "none";
-            autoBox.style.display = "flex";
+            jabatanWrap.style.display = "flex";
+            gajiWrap.style.display = "flex";
 
             namaManual.required = false;
             gajiManual.required = false;
@@ -745,7 +999,8 @@
             document.getElementById('gajiPokok').value = "Rp " + gaji.toLocaleString('id-ID');
         } else {
             manualBox.style.display = "none";
-            autoBox.style.display = "flex";
+            jabatanWrap.style.display = "flex";
+            gajiWrap.style.display = "flex";
 
             namaManual.required = false;
             gajiManual.required = false;
@@ -1023,7 +1278,15 @@
                 <td><b>Rp ${nominalGajiPokok.toLocaleString('id-ID')}</b></td>
                 <td>${item.denda > 0 ? `<span class="badge-denda">Rp ${item.denda.toLocaleString('id-ID')}</span>` : '-'}</td>
                 <td><b>Rp ${item.gajiBersih.toLocaleString('id-ID')}</b></td>
-                <td><img src="${item.foto}" class="preview-img"></td>
+                <td>
+                    <div class="foto-cell-wrap">
+                        <img src="${item.foto}" class="preview-img" onclick="lihatFotoById('${item.id}')" title="Klik untuk melihat foto">
+                        <div class="foto-btn-group">
+                            <button type="button" class="btn-foto-action btn-lihat-foto" onclick="lihatFotoById('${item.id}')">🔍 Lihat</button>
+                            <button type="button" class="btn-foto-action btn-unduh-foto" onclick="downloadFotoById('${item.id}')">🔒 Unduh</button>
+                        </div>
+                    </div>
+                </td>
                 <td><a href="https://maps.google.com/?q=${item.lokasi}" target="_blank">Cek Map</a></td>
                 <td><button class="btn-delete" onclick="hapusAbsen('${item.id}', '${item.nama}')">Hapus</button></td>
             `;
@@ -1095,7 +1358,7 @@
 
         for (let i = 0; i < rows.length; i++) {
             let row = [], cols = rows[i].querySelectorAll("td, th");
-            for (let j = 0; j < cols.length - 2; j++) {
+            for (let j = 0; j < cols.length - 3; j++) {
                 let data = cols[j].innerText.replace(/(\r\n|\n|\r)/gm, " ").replace(/,/g, ";");
                 row.push(data);
             }
