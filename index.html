@@ -186,7 +186,6 @@
             box-shadow: 0 0 8px rgba(56, 189, 248, 0.35);
         }
 
-        /* Input file agar tidak kepotong di HP */
         .grid-item input[type="file"] {
             padding: 7px 10px;
             font-size: 12px;
@@ -583,7 +582,7 @@
             • Setiap karyawan <b>Hanya bisa 1x absen masuk dan 1x absen pulang</b> dalam sehari.<br>
             • Jam Masuk Kerja : <b>09 : 00 : 00 WIB</b>.<br>
             • Absensi <b>WAJIB</b> dilakukan di lokasi kerja.<br>
-            • Foto selfie <b>WAJIB wajah setengah badan</b> (kepala sampai bahu/dada terlihat jelas, 1 orang, tidak terlalu jauh atau terlalu dekat).<br>
+            • Foto selfie <b>WAJIB wajah setengah badan (1 orang), JERNIH/FOKUS (tidak blur), dan TERANG</b>.<br>
             • Keterlambatan masuk kerja dikenakan potongan gaji sebesar <b>Rp 10.000/menit</b> (Maksimal 50% dari gaji pokok harian).
         </div>
 
@@ -651,7 +650,7 @@
                 <div class="grid-item">
                     <label for="foto">FOTO SELFIE WAJAH SETENGAH BADAN</label>
                     <input type="file" id="foto" accept="image/*" capture="user" onchange="handleFotoChange(event)" required>
-                    <div id="fotoStatus" class="foto-status foto-checking">Wajib foto wajah setengah badan (1 orang).</div>
+                    <div id="fotoStatus" class="foto-status foto-checking">Wajib foto wajah setengah badan, fokus/tidak blur & terang.</div>
                     <div id="selfiePreviewBox" class="selfie-preview-box">
                         <img id="selfiePreviewImg" class="selfie-preview-img" alt="Preview Selfie">
                     </div>
@@ -745,13 +744,18 @@
     const RADIUS_MAKSIMAL_METER = 20;
     const PIN_RAHASIA_ADMIN = "Terlambat";
 
-    // Aturan Foto Selfie Wajah Setengah Badan (proporsi relatif terhadap tinggi & lebar gambar)
+    // Aturan Foto Selfie Wajah Setengah Badan
     const MIN_FACE_HEIGHT_RATIO = 0.16;
     const MAX_FACE_HEIGHT_RATIO = 0.48;
     const MIN_FACE_CENTER_Y = 0.18;
     const MAX_FACE_CENTER_Y = 0.60;
     const MIN_CENTER_X_OFFSET = 0.25;
     const MAX_CENTER_X_OFFSET = 0.75;
+
+    // Aturan Anti-Blur (Laplacian Variance) & Pencahayaan (Luminance 0-255)
+    const MIN_SHARPNESS_SCORE = 140; // Semakin tinggi semakin tajam; di bawah nilai ini dianggap blur/tidak fokus
+    const MIN_BRIGHTNESS_SCORE = 65; // Di bawah nilai ini dianggap gelap/kurang cahaya
+    const MAX_BRIGHTNESS_SCORE = 235; // Di atas nilai ini dianggap terlalu silau/over-exposure
 
     // Inisialisasi MediaPipe Face Detection
     function initFaceDetector() {
@@ -776,7 +780,7 @@
         );
     }
 
-    function resetFotoValidation(message = "Wajib foto wajah setengah badan (1 orang).") {
+    function resetFotoValidation(message = "Wajib foto wajah setengah badan, fokus/tidak blur & terang.") {
         isFotoSelfieValid = false;
         const fotoInput = document.getElementById('foto');
         if (fotoInput) fotoInput.value = "";
@@ -787,8 +791,95 @@
         setFotoStatus(message, "invalid");
     }
 
+    // Evaluasi ketajaman (Laplacian variance) dan kecerahan rata-rata gambar
+    function analyzeSharpnessAndBrightness(imgElement) {
+        const sampleSize = 320;
+        const canvas = document.createElement('canvas');
+        const aspect = imgElement.width / imgElement.height || 1;
+        if (aspect >= 1) {
+            canvas.width = sampleSize;
+            canvas.height = Math.max(1, Math.round(sampleSize / aspect));
+        } else {
+            canvas.height = sampleSize;
+            canvas.width = Math.max(1, Math.round(sampleSize * aspect));
+        }
+
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(imgElement, 0, 0, canvas.width, canvas.height);
+        const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+        const w = canvas.width;
+        const h = canvas.height;
+        const gray = new Float32Array(w * h);
+
+        let sumBrightness = 0;
+        for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+            const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+            gray[p] = lum;
+            sumBrightness += lum;
+        }
+
+        const avgBrightness = sumBrightness / (w * h);
+
+        // Operator Laplacian 3x3: [0, 1, 0; 1, -4, 1; 0, 1, 0]
+        let lapSum = 0;
+        let lapSqSum = 0;
+        let count = 0;
+
+        for (let y = 1; y < h - 1; y++) {
+            for (let x = 1; x < w - 1; x++) {
+                const idx = y * w + x;
+                const lap =
+                    gray[idx - w] +
+                    gray[idx - 1] -
+                    4 * gray[idx] +
+                    gray[idx + 1] +
+                    gray[idx + w];
+                lapSum += lap;
+                lapSqSum += lap * lap;
+                count++;
+            }
+        }
+
+        const meanLap = count > 0 ? lapSum / count : 0;
+        const varianceLap = count > 0 ? (lapSqSum / count) - (meanLap * meanLap) : 0;
+
+        return {
+            sharpness: Math.max(0, varianceLap),
+            brightness: avgBrightness
+        };
+    }
+
     function validateHalfBodySelfie(imgElement) {
         return new Promise((resolve) => {
+            // 1. Cek ketajaman (anti-blur) & pencahayaan (anti-gelap / terlalu silau)
+            const kualitas = analyzeSharpnessAndBrightness(imgElement);
+
+            if (kualitas.brightness < MIN_BRIGHTNESS_SCORE) {
+                resolve({
+                    ok: false,
+                    reason: "❌ Foto ditolak: Pencahayaan terlalu gelap! Ambil foto di tempat yang terang agar wajah terlihat jelas."
+                });
+                return;
+            }
+
+            if (kualitas.brightness > MAX_BRIGHTNESS_SCORE) {
+                resolve({
+                    ok: false,
+                    reason: "❌ Foto ditolak: Cahaya terlalu silau/terang berlebih! Hindari cahaya langsung ke lensa."
+                });
+                return;
+            }
+
+            if (kualitas.sharpness < MIN_SHARPNESS_SCORE) {
+                resolve({
+                    ok: false,
+                    reason: "❌ Foto ditolak: Foto terdeteksi BLUR / kurang fokus! Tahan kamera agar tidak goyang dan pastikan wajah tajam."
+                });
+                return;
+            }
+
+            // 2. Cek deteksi & proporsi wajah setengah badan
             if (!faceDetector || !faceDetectorReady) {
                 initFaceDetector();
             }
@@ -855,7 +946,7 @@
 
                 resolve({
                     ok: true,
-                    reason: "✅ Foto valid: Wajah setengah badan terdeteksi dengan proporsi tepat."
+                    reason: "✅ Foto valid: Wajah setengah badan, jernih/fokus, dan terang."
                 });
             });
 
@@ -882,7 +973,7 @@
         }
 
         isFotoSelfieValid = false;
-        setFotoStatus("⏳ Memeriksa wajah setengah badan...", "checking");
+        setFotoStatus("⏳ Memeriksa fokus, kecerahan & wajah setengah badan...", "checking");
 
         const reader = new FileReader();
         reader.onload = function(e) {
@@ -897,7 +988,7 @@
                     previewImg.src = e.target.result;
                     previewBox.style.display = "block";
                 } else {
-                    alert(`${hasil.reason}\n\nKetentuan: Foto selfie WAJIB wajah setengah badan (kepala sampai bahu/dada terlihat jelas, 1 orang).`);
+                    alert(`${hasil.reason}\n\nKetentuan: Foto selfie WAJIB wajah setengah badan (1 orang), jernih/fokus (tidak blur), dan terang.`);
                     resetFotoValidation(hasil.reason);
                 }
             };
@@ -1126,7 +1217,7 @@
             btnSubmit.innerText = "SIMPAN ABSENSI ONLINE";
 
             if (!cek.ok) {
-                alert(`${cek.reason}\n\nHanya foto wajah setengah badan yang diterima.`);
+                alert(`${cek.reason}\n\nHanya foto wajah setengah badan yang jernih/fokus dan terang yang diterima.`);
                 resetFotoValidation(cek.reason);
                 return;
             }
@@ -1237,7 +1328,7 @@
                     form.reset();
                     isFotoSelfieValid = false;
                     document.getElementById('selfiePreviewBox').style.display = "none";
-                    setFotoStatus("Wajib foto wajah setengah badan (1 orang).", "checking");
+                    setFotoStatus("Wajib foto wajah setengah badan, fokus/tidak blur & terang.", "checking");
                     updateDataKaryawan();
                     getLocation();
                 }
